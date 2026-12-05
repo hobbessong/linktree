@@ -1,14 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+
+// <html>의 class 변화를 구독해서, 테마가 바뀌면 버튼도 다시 그립니다.
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+const getSnapshot = () => document.documentElement.classList.contains("dark");
+// 서버에서는 테마를 알 수 없으므로 null (아이콘 없이 그림)
+const getServerSnapshot = () => null;
 
 export default function ThemeToggle() {
-  // 첫 렌더에서는 서버와 같게 그리고, 마운트 후 실제 테마를 읽습니다.
-  const [isDark, setIsDark] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    setIsDark(document.documentElement.classList.contains("dark"));
-  }, []);
+  const isDark = useSyncExternalStore<boolean | null>(subscribe, getSnapshot, getServerSnapshot);
 
   const toggle = () => {
     const next = !document.documentElement.classList.contains("dark");
@@ -18,7 +23,6 @@ export default function ThemeToggle() {
     } catch {
       // 저장소를 쓸 수 없어도 현재 화면 전환은 유지합니다.
     }
-    setIsDark(next);
   };
 
   const label = isDark ? "밝은 화면으로 전환" : "어두운 화면으로 전환";
